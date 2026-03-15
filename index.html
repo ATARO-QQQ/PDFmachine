@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>★☆ PDF作成の部屋 ☆★</title>
+    <!-- jsPDFライブラリ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* 90年代後半風のスタイル */
+        body {
+            background-color: #000000; /* 漆黒の背景 */
+            /* 星空風のドット背景 */
+            background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAHklEQVQYV2NkYGD4z0AAMo4QMDLQEwD/XzFqKMMgAAC64wkE1f4b+QAAAABJRU5ErkJggg==');
+            color: #FFFFFF;
+            font-family: "ＭＳ Ｐゴシック", "MS PGothic", sans-serif;
+            margin: 0;
+            padding: 10px;
+        }
+        
+        a:link { color: #00FFFF; text-decoration: none; }
+        a:visited { color: #FF00FF; text-decoration: none; }
+        a:hover { color: #FF0000; text-decoration: underline; background-color: #FFFF00; }
+        a:active { color: #00FF00; }
+
+        .container {
+            width: 98%;
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin: 10px 0;
+            text-shadow: 2px 2px #555555;
+        }
+
+        /* 派手なマーキーコンテナ */
+        .marquee-box {
+            background-color: #000080;
+            border: 3px ridge #00FFFF;
+            color: #FFFF00;
+            font-size: 16px;
+            font-weight: bold;
+            padding: 2px;
+            margin-bottom: 20px;
+        }
+
+        .blink {
+            animation: blinker 0.5s step-start infinite;
+        }
+        @keyframes blinker {
+            50% { opacity: 0; }
+        }
+
+        /* テーブルレイアウト */
+        table.layout-table {
+            width: 100%;
+            border: 3px outset #C0C0C0;
+            background-color: #222222;
+            margin-bottom: 30px;
+        }
+        
+        table.layout-table th {
+            background-color: #000080;
+            color: #FFFFFF;
+            padding: 5px;
+            border: 1px inset #C0C0C0;
+        }
+
+        table.layout-table td {
+            padding: 15px;
+            border: 1px inset #C0C0C0;
+            text-align: center;
+        }
+
+        /* フォーム部品 */
+        input[type="text"], input[type="file"], textarea {
+            background-color: #000000;
+            color: #00FFFF;
+            border: 2px inset #C0C0C0;
+            font-family: "ＭＳ Ｐゴシック", sans-serif;
+            padding: 2px;
+        }
+
+        .btn {
+            background-color: #C0C0C0;
+            color: #000000;
+            border: 3px outset #FFFFFF;
+            font-weight: bold;
+            font-family: "ＭＳ Ｐゴシック", sans-serif;
+            cursor: pointer;
+            padding: 5px 15px;
+        }
+        .btn:active { border: 3px inset #FFFFFF; }
+        .btn:disabled { color: #808080; border: 3px outset #808080; cursor: not-allowed; }
+
+        #drop-zone {
+            border: 2px dashed #00FF00;
+            padding: 20px;
+            margin: 10px 0;
+            background-color: #003300;
+            cursor: pointer;
+        }
+        .drag-over { background-color: #330000 !important; border-color: #FF0000 !important; }
+
+        #file-list-container {
+            display: none;
+            text-align: left;
+            background-color: #000000;
+            border: 1px solid #FFFFFF;
+            padding: 5px;
+            height: 100px;
+            overflow-y: scroll;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+        .file-item { border-bottom: 1px dotted #888; padding: 2px 0; }
+
+        /* BBSスタイル */
+        .bbs-post {
+            background-color: #111111;
+            border: 2px ridge #800080;
+            margin-bottom: 15px;
+            text-align: left;
+            padding: 10px;
+        }
+        .bbs-header {
+            border-bottom: 1px solid #800080;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .bbs-body {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #EEEEEE;
+        }
+
+        /* アクセスカウンター */
+        .counter-img {
+            background-color: #000000;
+            color: #FF0000;
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            font-weight: bold;
+            border: 3px inset #666666;
+            padding: 2px 5px;
+            letter-spacing: 3px;
+        }
+
+        /* ローディング */
+        #loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            z-index: 1000;
+        }
+        #loading-content {
+            position: absolute;
+            top: 40%; left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #0000FF;
+            border: 5px outset #C0C0C0;
+            padding: 20px;
+            text-align: center;
+            width: 80%;
+            max-width: 400px;
+        }
+
+        /* レスポンシブ */
+        @media screen and (max-width: 600px) {
+            h1 { font-size: 20px; }
+            .btn { width: 100%; margin-bottom: 5px; }
+            input[type="text"] { width: 90%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="marquee-box">
+        <marquee scrollamount="15">Ｗｅｌｃｏｍｅ ｔｏ Ｍｙ Ｈｏｍｅｐａｇｅ！！！　ここは高画質Ａ０フチなしＰＤＦコンバーターの部屋です。キリ番（1000, 2000...）を踏んだ方はＢＢＳにカキコしてね！！荒らし・煽りはスルー推奨。</marquee>
+    </div>
+
+    <h1>
+        <font color="#FF0000">★</font><font color="#00FF00">☆</font><font color="#00FFFF"> ＰＤＦ作成の部屋 </font><font color="#00FF00">☆</font><font color="#FF0000">★</font>
+    </h1>
+    
+    <p><font size="2" color="#C0C0C0">Since: 1998.04.01 / Last Update: <span id="current-date"></span></font></p>
+    
+    <p>あなたは <span id="visitor-counter" class="counter-img">------</span> 人目の訪問者です。<br><font size="2" color="#FF0000" class="blink">※キリ番報告は下のBBSへ！！</font></p>
+
+    <hr size="5" color="#FF00FF" width="90%">
+
+    <!-- PDF作成コーナー -->
+    <table class="layout-table">
+        <tr>
+            <th>▼ ＰＤＦコンバーター ▼</th>
+        </tr>
+        <tr>
+            <td>
+                <font size="2" color="#00FFFF">【操作手順】画像を選んでボタンを押すだけ！画質は一切落ちません。</font><br><br>
+                
+                ファイル名: <input type="text" id="filename-input" value="A0_Output" size="20"> .pdf<br><br>
+
+                <div id="drop-zone">
+                    <font color="#00FF00">ここにＰＮＧファイルをドロップ！</font><br>
+                    <font size="2" color="#C0C0C0">または</font><br>
+                    <input type="file" id="file-input" accept=".png" multiple>
+                </div>
+
+                <div id="file-list-container">
+                    <div id="file-list"></div>
+                </div>
+
+                <button id="convert-btn" class="btn" disabled>＼ ＰＤＦ作成実行！ ／</button>
+            </td>
+        </tr>
+    </table>
+
+    <hr size="5" color="#0000FF" width="90%">
+
+    <!-- BBS（掲示板）コーナー -->
+    <table class="layout-table">
+        <tr>
+            <th>▼ ゲストブック（ＢＢＳ） ▼</th>
+        </tr>
+        <tr>
+            <td style="text-align: left; background-color: #000000;">
+                
+                <!-- 投稿フォーム -->
+                <div style="background-color: #222222; border: 2px inset #888; padding: 10px; margin-bottom: 20px;">
+                    <form id="bbs-form" onsubmit="return false;">
+                        <font color="#00FFFF">お名前：</font> <input type="text" id="bbs-name" size="20" placeholder="名無しさん"><br>
+                        <font color="#00FFFF">題　名：</font> <input type="text" size="40" value="無題" title="ダミーです"><br>
+                        <font color="#00FFFF">コメント（100文字・3行まで）：</font><br>
+                        <textarea id="bbs-message" rows="3" style="width: 95%;" maxlength="100" required></textarea><br>
+                        <div style="text-align: right; margin-top: 5px;">
+                            <button id="bbs-submit" class="btn" disabled>カキコする</button>
+                            <button type="reset" class="btn">リセット</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 投稿一覧表示エリア -->
+                <div id="bbs-messages-container">
+                    <p align="center"><font color="#FFFF00" class="blink">Now Loading BBS...</font></p>
+                </div>
+
+            </td>
+        </tr>
+    </table>
+
+    <hr size="5" color="#00FF00" width="90%">
+    
+    <p align="center">
+        <font size="2">
+        <a href="#">[HOME]</a>｜<a href="#">[PROFILE]</a>｜<a href="#">[LINK]</a>｜<a href="#">[MAIL]</a><br>
+        このページは Internet Explorer 4.0 以上、解像度 800x600 以上で最適化されています。<br>
+        無断転載禁止。(C) 1998 PDF_Master.
+        </font>
+    </p>
+
+</div>
+
+<!-- ローディング画面 -->
+<div id="loading-overlay">
+    <div id="loading-content">
+        <h2><font color="#FFFF00" class="blink">ＰＤＦ生成中！！</font></h2>
+        <p><font size="2" color="#FFFFFF">処理中は絶対にブラウザを閉じないで下さい。</font></p>
+        <hr>
+        <p id="progress-text" style="color:#00FFFF; font-weight:bold;">0 / 0 ページ完了</p>
+    </div>
+</div>
+
+<!-- Firebase & アプリケーションロジック -->
+<script type="module">
+    // --- Firebase SDK ---
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, setDoc, getDoc, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- 日付表示更新 ---
+    const dateObj = new Date();
+    document.getElementById('current-date').textContent = `${dateObj.getFullYear()}/${(dateObj.getMonth()+1).toString().padStart(2,'0')}/${dateObj.getDate().toString().padStart(2,'0')}`;
+
+    // --- Firebase 初期化 ---
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+    const app = Object.keys(firebaseConfig).length > 0 ? initializeApp(firebaseConfig) : null;
+    const auth = app ? getAuth(app) : null;
+    const db = app ? getFirestore(app) : null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+    let currentUser = null;
+
+    // --- PDF関連のDOM要素 ---
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const fileListContainer = document.getElementById('file-list-container');
+    const fileList = document.getElementById('file-list');
+    const convertBtn = document.getElementById('convert-btn');
+    const loadingOverlay = document.getElementById('loading-overlay');
+    const progressText = document.getElementById('progress-text');
+    const filenameInput = document.getElementById('filename-input');
+    let selectedFiles = [];
+
+    // --- BBS関連のDOM要素 ---
+    const bbsSubmitBtn = document.getElementById('bbs-submit');
+    const bbsNameInput = document.getElementById('bbs-name');
+    const bbsMessageInput = document.getElementById('bbs-message');
+    const bbsContainer = document.getElementById('bbs-messages-container');
+
+    // ==========================================
+    // Firebase & BBS ロジック
+    // ==========================================
+    if (app && auth && db) {
+        // 認証初期化
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Auth error:", error);
+                bbsContainer.innerHTML = '<font color="red">認証エラーによりBBSに接続できません。</font>';
+            }
+        };
+
+        // 認証状態の監視
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                bbsSubmitBtn.disabled = false;
+                loadBBSMessages();
+                updateAndFetchCounter(); // カウンターの更新・取得処理を呼び出し
+            }
+        });
+
+        initAuth();
+
+        // --- アクセスカウンターの処理 ---
+        async function updateAndFetchCounter() {
+            if (!currentUser) return;
+            // データベースの保存先パス（サイトの統計情報）
+            const counterRef = doc(db, 'artifacts', appId, 'public', 'data', 'site_stats', 'visitor_count');
+
+            try {
+                // セッションストレージを使って、1回の訪問につき1度だけカウントアップする
+                if (!sessionStorage.getItem('hasVisited')) {
+                    // increment(1) で安全に+1する
+                    await setDoc(counterRef, { count: increment(1) }, { merge: true });
+                    sessionStorage.setItem('hasVisited', 'true');
+                }
+
+                // 最新のカウント数を取得して表示する
+                const docSnap = await getDoc(counterRef);
+                let currentCount = 0;
+                if (docSnap.exists()) {
+                    currentCount = docSnap.data().count;
+                } else {
+                    currentCount = 1; // 最初の訪問者の場合
+                }
+
+                // 6桁のゼロ埋め（例: 000123）にして表示
+                const countStr = String(currentCount).padStart(6, '0');
+                document.getElementById('visitor-counter').textContent = countStr;
+            } catch (error) {
+                console.error("Counter Error:", error);
+                document.getElementById('visitor-counter').textContent = "ERROR!";
+            }
+        }
+
+        // メッセージの読み込み (Rule 1, Rule 2 適用)
+        function loadBBSMessages() {
+            if (!currentUser) return;
+            const bbsCollection = collection(db, 'artifacts', appId, 'public', 'data', 'bbs_posts');
+            
+            // onSnapshotでリアルタイム監視。複雑なクエリは避け、クライアントでソートする。
+            onSnapshot(bbsCollection, (snapshot) => {
+                const messages = [];
+                snapshot.forEach((doc) => {
+                    messages.push({ id: doc.id, ...doc.data() });
+                });
+                
+                // 降順（新しいものが上）にソート
+                messages.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                
+                renderBBS(messages);
+            }, (error) => {
+                console.error("BBS Load Error:", error);
+                bbsContainer.innerHTML = '<font color="red">BBSの読み込みに失敗しました。</font>';
+            });
+        }
+
+        // BBSの描画
+        function renderBBS(messages) {
+            if (messages.length === 0) {
+                bbsContainer.innerHTML = '<p><font color="#C0C0C0">まだ書き込みはありません。一番乗りゲット！</font></p>';
+                return;
+            }
+
+            let html = '';
+            // 総件数を使ってレス番号を逆算表示
+            const total = messages.length;
+            
+            messages.forEach((msg, index) => {
+                const resNum = total - index;
+                const dateStr = new Date(msg.timestamp).toLocaleString('ja-JP');
+                const safeName = escapeHTML(msg.name || '名無しさん');
+                const safeMsg = escapeHTML(msg.text || '').replace(/\n/g, '<br>');
+                const idStr = msg.userId ? ` <font color="#888888">ID:${msg.userId}</font>` : '';
+
+                html += `
+                    <div class="bbs-post">
+                        <div class="bbs-header">
+                            <font color="#FF00FF"><b>[${resNum}] 題名：無題</b></font><br>
+                            投稿者：<b><font color="#00FFFF">${safeName}</font></b> <font size="2" color="#C0C0C0">${dateStr}</font>${idStr}
+                        </div>
+                        <div class="bbs-body">
+                            ${safeMsg}
+                        </div>
+                    </div>
+                `;
+            });
+            bbsContainer.innerHTML = html;
+        }
+
+        // 日付とUIDからその日限定のIDを生成する関数
+        function generateDailyID(uid) {
+            const today = new Date();
+            const dateStr = today.getFullYear() + '-' + today.getMonth() + '-' + today.getDate();
+            const source = uid + dateStr;
+            let hash = 0;
+            for (let i = 0; i < source.length; i++) {
+                const char = source.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            return Math.abs(hash).toString(36).substring(0, 8).toUpperCase().padStart(8, '0');
+        }
+
+        // カキコ送信処理
+        bbsSubmitBtn.addEventListener('click', async () => {
+            if (!currentUser) return;
+            const name = bbsNameInput.value.trim();
+            const text = bbsMessageInput.value.trim();
+
+            if (!text) {
+                alert('コメントを入力してください！');
+                return;
+            }
+
+            // 文字数・行数制限チェック
+            if (text.length > 100) {
+                alert('コメントは100文字以内にしてください！');
+                return;
+            }
+            const lines = text.split('\n');
+            if (lines.length > 3) {
+                alert('コメントは3行以内にしてください！');
+                return;
+            }
+
+            bbsSubmitBtn.disabled = true;
+            bbsSubmitBtn.textContent = '送信中...';
+
+            try {
+                const dailyId = generateDailyID(currentUser.uid);
+                const bbsCollection = collection(db, 'artifacts', appId, 'public', 'data', 'bbs_posts');
+                await addDoc(bbsCollection, {
+                    name: name || '名無しさん',
+                    text: text,
+                    userId: dailyId,
+                    timestamp: Date.now() // ソート用のタイムスタンプ
+                });
+                
+                bbsMessageInput.value = ''; // フォームクリア
+            } catch (error) {
+                console.error("Post error:", error);
+                alert('カキコに失敗しました...');
+            } finally {
+                bbsSubmitBtn.disabled = false;
+                bbsSubmitBtn.textContent = 'カキコする';
+            }
+        });
+
+    } else {
+        bbsContainer.innerHTML = '<font color="red">Firebaseの環境が見つからないため、BBSは動作しません。</font>';
+    }
+
+    // XSS対策用
+    function escapeHTML(str) {
+        return str.replace(/&/g, '&amp;')
+                  .replace(/</g, '&lt;')
+                  .replace(/>/g, '&gt;')
+                  .replace(/"/g, '&quot;')
+                  .replace(/'/g, '&#039;');
+    }
+
+
+    // ==========================================
+    // PDFコンバーター ロジック
+    // ==========================================
+    
+    // ドラッグ＆ドロップ
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('drag-over');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        handleFiles(e.dataTransfer.files);
+    });
+
+    dropZone.addEventListener('click', (e) => {
+        if (e.target !== fileInput) fileInput.click();
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        handleFiles(e.target.files);
+        fileInput.value = ''; 
+    });
+
+    function handleFiles(files) {
+        const newFiles = Array.from(files).filter(file => file.type === 'image/png');
+        if (newFiles.length === 0) {
+            alert('ＰＮＧ形式のファイルを選んでね！');
+            return;
+        }
+        selectedFiles = [...selectedFiles, ...newFiles];
+        updateFileListUI();
+    }
+
+    function updateFileListUI() {
+        fileList.innerHTML = '';
+        if (selectedFiles.length > 0) {
+            fileListContainer.style.display = 'block';
+            convertBtn.disabled = false;
+        } else {
+            fileListContainer.style.display = 'none';
+            convertBtn.disabled = true;
+        }
+
+        selectedFiles.forEach((file, index) => {
+            const div = document.createElement('div');
+            div.className = 'file-item';
+            const fileSize = (file.size / (1024 * 1024)).toFixed(2);
+            // 削除ボタンも昔風のテキストリンク
+            div.innerHTML = `<font color="#00FFFF">・${file.name}</font> (${fileSize}MB) <span style="cursor:pointer; color:#FF0000; text-decoration:underline;" onclick="window.removePDFFile(${index})">[削除]</span>`;
+            fileList.appendChild(div);
+        });
+    }
+
+    // グローバルスコープへ削除関数を公開（モジュール内から外へ出すため）
+    window.removePDFFile = function(index) {
+        selectedFiles.splice(index, 1);
+        updateFileListUI();
+    };
+
+    function readFileAsDataURL(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result);
+            reader.onerror = (e) => reject(e);
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function getImageDimensions(dataURL) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve({ width: img.width, height: img.height });
+            img.onerror = (e) => reject(e);
+            img.src = dataURL;
+        });
+    }
+
+    convertBtn.addEventListener('click', async () => {
+        if (selectedFiles.length === 0) return;
+
+        let exportFileName = filenameInput.value.trim() || 'A0_Output';
+        loadingOverlay.style.display = 'block';
+        
+        const A0_WIDTH = 841.0;
+        const A0_HEIGHT = 1189.0;
+
+        try {
+            const { jsPDF } = window.jspdf;
+            let doc = null;
+
+            for (let i = 0; i < selectedFiles.length; i++) {
+                progressText.innerHTML = `★ ${i} / ${selectedFiles.length} ページ処理中... ★`;
+                
+                const file = selectedFiles[i];
+                const base64Data = await readFileAsDataURL(file);
+                const dimensions = await getImageDimensions(base64Data);
+
+                const isLandscape = dimensions.width > dimensions.height;
+                const orientation = isLandscape ? 'l' : 'p';
+                const pdfWidth = isLandscape ? A0_HEIGHT : A0_WIDTH;
+                const pdfHeight = isLandscape ? A0_WIDTH : A0_HEIGHT;
+
+                if (i === 0) {
+                    doc = new jsPDF({ orientation: orientation, unit: 'mm', format: 'a0', compress: true });
+                } else {
+                    doc.addPage('a0', orientation);
+                }
+
+                const pdfRatio = pdfWidth / pdfHeight;
+                const imgRatio = dimensions.width / dimensions.height;
+
+                let drawWidth, drawHeight, offsetX, offsetY;
+                if (imgRatio > pdfRatio) {
+                    drawHeight = pdfHeight;
+                    drawWidth = drawHeight * imgRatio;
+                    offsetX = (pdfWidth - drawWidth) / 2;
+                    offsetY = 0;
+                } else {
+                    drawWidth = pdfWidth;
+                    drawHeight = drawWidth / imgRatio;
+                    offsetX = 0;
+                    offsetY = (pdfHeight - drawHeight) / 2;
+                }
+
+                doc.addImage(base64Data, 'PNG', offsetX, offsetY, drawWidth, drawHeight, undefined, 'FAST');
+            }
+
+            progressText.innerHTML = `★ ＰＤＦの生成完了！ ★`;
+            
+            setTimeout(() => {
+                doc.save(exportFileName + '.pdf');
+                loadingOverlay.style.display = 'none';
+                progressText.innerHTML = `0 / 0 ページ完了`;
+            }, 500);
+
+        } catch (error) {
+            console.error("PDF Error:", error);
+            alert("エラー発生！\n画像が大きすぎるかもしれません。");
+            loadingOverlay.style.display = 'none';
+        }
+    });
+
+</script>
+</body>
+</html>
